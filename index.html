@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,8 +24,6 @@ body {
     position: relative;
 }
 
-/* Screen scaling */
-
 #screen {
     position: absolute;
     width: 1920px;
@@ -36,8 +35,6 @@ body {
     overflow: hidden;
     background: #000;
 }
-
-/* Background slideshow */
 
 .background {
     position: absolute;
@@ -70,8 +67,6 @@ body {
     }
 }
 
-/* Dark overlay */
-
 .overlay {
     position: absolute;
     inset: 0;
@@ -79,8 +74,6 @@ body {
     z-index: 1;
     pointer-events: none;
 }
-
-/* Blurred transition */
 
 .transition-blur {
     position: absolute;
@@ -91,7 +84,6 @@ body {
     background: rgba(255, 255, 255, 0);
     backdrop-filter: blur(0px);
     -webkit-backdrop-filter: blur(0px);
-
     transition:
         opacity 900ms ease,
         background 900ms ease,
@@ -105,8 +97,6 @@ body {
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
 }
-
-/* Logo */
 
 .logo-container {
     position: absolute;
@@ -145,9 +135,6 @@ body {
 <audio id="music" loop preload="auto" src="assets/music.mp3"></audio>
 
 <script>
-
-/* Screen scaling */
-
 const screen = document.getElementById("screen");
 
 function resizeScreen() {
@@ -162,9 +149,6 @@ function resizeScreen() {
 window.addEventListener("resize", resizeScreen);
 resizeScreen();
 
-
-/* Background slideshow */
-
 const images = [
     "assets/ld1.png",
     "assets/ld2.png",
@@ -175,7 +159,6 @@ const images = [
     "assets/sfren5.png",
     "assets/scren6.png",
     "assets/scren7.png",
-    "assets/ld2.png",
     "assets/ld3.png"
 ];
 
@@ -183,37 +166,58 @@ const background1 = document.getElementById("background1");
 const background2 = document.getElementById("background2");
 const blur = document.querySelector(".transition-blur");
 
-let currentImage = 0;
 let showingFirst = true;
+let currentImage = images.indexOf("assets/ld1.png");
+
+function getRandomImage() {
+    let nextImage;
+
+    do {
+        nextImage = Math.floor(Math.random() * images.length);
+    } while (nextImage === currentImage && images.length > 1);
+
+    currentImage = nextImage;
+
+    return images[currentImage];
+}
+
+function preloadImage(src, callback) {
+    const image = new Image();
+
+    image.onload = () => callback(true);
+    image.onerror = () => callback(false);
+
+    image.src = src;
+}
 
 function changeBackground() {
     const next = showingFirst ? background2 : background1;
     const previous = showingFirst ? background1 : background2;
 
-    let handled = false;
+    const nextImage = getRandomImage();
 
-    function showNext() {
-        if (handled) return;
-        handled = true;
+    preloadImage(nextImage, (loaded) => {
+        if (!loaded) {
+            console.error("Failed to load background:", nextImage);
+            setTimeout(changeBackground, 20000);
+            return;
+        }
 
         next.onload = null;
         next.onerror = null;
+        next.src = nextImage;
 
-        // Reset the incoming image before starting its zoom
         next.style.animation = "none";
         next.style.transform = "scale(1)";
         next.classList.remove("zooming");
 
         void next.offsetWidth;
 
-        // Start the new image's zoom and fade it in
         next.classList.add("zooming");
         next.classList.add("active");
 
-        // Fade out the previous image, but keep its zoom running
         previous.classList.remove("active");
 
-        // Blur and brighten during the transition
         blur.classList.add("active");
 
         setTimeout(() => {
@@ -221,41 +225,18 @@ function changeBackground() {
         }, 700);
 
         showingFirst = !showingFirst;
-        currentImage = (currentImage + 1) % images.length;
 
-        // Keep the old image zooming underneath for 2 extra seconds
         setTimeout(() => {
             previous.classList.remove("zooming");
             previous.style.animation = "none";
             previous.style.transform = "scale(1)";
-
-            void previous.offsetWidth;
-
-            previous.src = images[(currentImage + 1) % images.length];
         }, 4100);
 
-        // Give the new image its full 20-second lifespan
         setTimeout(changeBackground, 20000);
-    }
-
-    // Use an already-loaded image or wait for it
-    if (next.complete && next.naturalWidth > 0) {
-        showNext();
-    } else {
-        next.onload = showNext;
-
-        next.onerror = () => {
-            console.error("Failed to load background:", next.src);
-            next.onload = null;
-        };
-    }
+    });
 }
 
-// First transition after 20 seconds
 setTimeout(changeBackground, 20000);
-
-
-/* Music */
 
 const music = document.getElementById("music");
 
@@ -285,7 +266,6 @@ document.addEventListener("visibilitychange", () => {
         startMusic();
     }
 });
-
 </script>
 
 </body>
